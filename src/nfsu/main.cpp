@@ -201,12 +201,10 @@ static bool imageSections(const std::vector<uint8_t>& image, nfsu::region::Conve
 // "button 3" (26), L / R the triggers (27 / 28), d-pad and hat navigate; Triangle presses the menu bar's extra
 // item (src/nfsu/prompts.cpp, button_prompts=vita), on the vinyl layer screen it opens the vinyl colours (21).
 // Hat 1 (the right stick) orbits the front end's car camera in menus (29-32: orbit up, down, left, right; stick left
-// sends orbit right, which turns the view left) at a speed that follows the stick (setOrbitSpeed); in races stick up
-// shifts up (7) and stick down shifts down (8).
+// sends orbit right, which turns the view left) at a speed that follows the stick (setOrbitSpeed)
 static const x86::reg32 s_raceActions[16] = { 10, 9, 6, 5, 8, 7, 2, 1, 14, 12, 0, 0, 7, 4, 8, 3 };
 static const x86::reg32 s_menuActions[16] = { 0, 23, 20, 26, 0, 0, 27, 28, 0, 25, 0, 0, 16, 19, 17, 18 };
 static const x86::reg32 s_raceHat[4] = { 0, 0, 3, 4 };
-static const x86::reg32 s_raceRightHat[4] = { 8, 7, 0, 0 };
 static const x86::reg32 s_menuHat[4] = { 17, 16, 18, 19 };
 static const x86::reg32 s_menuRightHat[4] = { 30, 29, 32, 31 };
 
@@ -370,11 +368,23 @@ static PadMap padMap()
     return map;
 }
 
-// The slot's tables outside the read: the player's race actions, except that the right stick (hat 1) always has the
-// port's shift actions and a race table without any action gets the port's defaults; the port's menu actions.
+// The slot's tables outside the read: the player's race actions;
+// a race table without any action gets the port's defaults; the port's menu actions.
 static void setPadTables(x86::reg32 slot)
 {
     bool bound = false;
+
+    // Ensure the user can choose to turn off shifting gears with the right stick (which was the port default)
+    static const bool rightStickShift = pf::Config::getBool("right_stick_shift", true);
+
+    // Right stick up/down shift actions depending on user config
+    // Port default: in races stick up shifts up (7) and stick down shifts down (8)
+    const x86::reg32 raceRightHat[4] = {
+        rightStickShift ? 8u : 0u,
+        rightStickShift ? 7u : 0u,
+        0u, 0u
+    };
+
     for (x86::reg32 i = 0; i < 32; ++i)
         bound = bound || guestDword(slot + RaceButtons + 4 * i) != 0;
     for (x86::reg32 i = 0; i < 16; ++i)
@@ -385,7 +395,7 @@ static void setPadTables(x86::reg32 slot)
             guestDword(slot + RaceHats + 4 * i) = s_raceHat[i % 4];
         }
         if (i / 4 == 1)
-            guestDword(slot + RaceHats + 4 * i) = s_raceRightHat[i % 4];
+            guestDword(slot + RaceHats + 4 * i) = raceRightHat[i % 4];
         guestDword(slot + MenuButtons + 4 * i) = s_menuActions[i];
         guestDword(slot + MenuHats + 4 * i) = i / 4 == 1 ? s_menuRightHat[i % 4] : s_menuHat[i % 4];
     }
