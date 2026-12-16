@@ -118,7 +118,9 @@ menu_widescreen=off
 | `movies` | `stretch` (default), `fit` | Movies stretched to the wide screen, or kept at 4:3 with black bars |
 | `button_prompts` | `vita` (default), `pc` | Vita buttons on screen, or the original PC keys |
 | `rear_touch` | `on` (default), `off` | Gear shifting on the rear touch pad |
+| `right_stick_shift` | `on` (default), `off` | Gear shifting on the right analog stick |
 | `car_reflection_interval` | `1` (default) to `6` | Higher values update the car reflections less often, for more speed |
+| `frame_rate` | `30` (default) to `60` | Cap framerate to 30 or 60 fps |
 
 ## Known issues
 
